@@ -18,6 +18,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -116,13 +118,7 @@ public class CollectionInstrumentPublicationService {
         }
 
         if (dto.lunaticContent() != null) {
-            lunaticContentValidator.validate(dto.lunaticContent().lunaticContent());
-
-            collectionInstrumentEntity.setLunaticContent(
-                    dto.lunaticContent().lunaticContent()
-            );
-
-            collectionInstrumentEntity.setReleaseDate(Instant.now());
+            applyLunaticContent(collectionInstrumentEntity, dto.lunaticContent());
         }
 
         collectionInstrumentRepository.save(collectionInstrumentEntity);
@@ -150,11 +146,11 @@ public class CollectionInstrumentPublicationService {
      * The release date is automatically set when the Lunatic content is added.
      *
      * @param collectionInstrumentId the UUID of the collection instrument
-     * @param lunaticContent the Lunatic content object
+     * @param lunaticContentDto the Lunatic content object
      * @throws ResourceNotFoundException if the collection instrument does not exist
      * @throws ResourceAlreadyExistsException if Lunatic content already exists
      */
-    public void addLunaticContent(UUID collectionInstrumentId, CollectionInstrumentLunaticContentDto lunaticContent) {
+    public void addLunaticContent(UUID collectionInstrumentId, CollectionInstrumentLunaticContentDto lunaticContentDto) {
         CollectionInstrumentEntity collectionInstrumentEntity =
                 collectionInstrumentRepository.findById(collectionInstrumentId)
                         .orElseThrow(() ->
@@ -169,11 +165,47 @@ public class CollectionInstrumentPublicationService {
             );
         }
 
-        lunaticContentValidator.validate(lunaticContent.lunaticContent());
-
-        collectionInstrumentEntity.setLunaticContent(lunaticContent.lunaticContent());
-        collectionInstrumentEntity.setReleaseDate(Instant.now());
+        applyLunaticContent(collectionInstrumentEntity, lunaticContentDto);
 
         collectionInstrumentRepository.save(collectionInstrumentEntity);
+    }
+
+    /**
+     * Applies Lunatic content to a collection instrument entity.
+     * Validates the content, enriches it with the collection instrument identifier,
+     * and sets the release date.
+     *
+     * @param entity the collection instrument entity to update
+     * @param dtoContent the Lunatic content DTO (can be null)
+     * @throws InvalidRequestException if the Lunatic content is invalid
+     */
+    void applyLunaticContent(
+            CollectionInstrumentEntity entity,
+            CollectionInstrumentLunaticContentDto dtoContent
+    ) {
+        if (dtoContent == null) {
+            return;
+        }
+
+        Map<String, Object> lunaticContent = dtoContent.lunaticContent();
+        lunaticContentValidator.validate(lunaticContent);
+
+        entity.setLunaticContent(
+                withCollectionInstrumentId(lunaticContent, entity.getCollectionInstrumentId())
+        );
+        entity.setReleaseDate(Instant.now());
+    }
+
+    /**
+     * Returns a copy of the given Lunatic content enriched with the collection instrument identifier.
+     * The provided map is left untouched.
+     */
+    private Map<String, Object> withCollectionInstrumentId(
+            Map<String, Object> lunaticContent,
+            UUID collectionInstrumentId
+    ) {
+        Map<String, Object> enrichedContent = new HashMap<>(lunaticContent);
+        enrichedContent.put("collectionInstrumentId", collectionInstrumentId);
+        return enrichedContent;
     }
 }

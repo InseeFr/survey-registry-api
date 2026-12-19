@@ -121,7 +121,14 @@ class CollectionInstrumentPublicationServiceIntegrationTest {
 
         assertEquals(CollectionInstrumentMode.CAWI, collectionInstrumentEntity.getMode());
         assertEquals(1, collectionInstrumentEntity.getVersion());
-        assertEquals(lunaticContent, collectionInstrumentEntity.getLunaticContent());
+        assertEquals(
+                Map.of(
+                        "questionnaire", "content",
+                        "collectionInstrumentId", collectionInstrumentId.toString()
+                ),
+                collectionInstrumentEntity.getLunaticContent()
+        );
+        assertFalse(lunaticContent.containsKey("collectionInstrumentId"));
         assertNotNull(collectionInstrumentEntity.getReleaseDate());
     }
 
@@ -282,7 +289,14 @@ class CollectionInstrumentPublicationServiceIntegrationTest {
                 collectionInstrumentRepository.findById(collectionInstrumentId)
                         .orElseThrow();
 
-        assertEquals(lunaticContent, collectionInstrumentEntity.getLunaticContent());
+        assertEquals(
+                Map.of(
+                        "questionnaire", "content",
+                        "collectionInstrumentId", collectionInstrumentId.toString()
+                ),
+                collectionInstrumentEntity.getLunaticContent()
+        );
+        assertFalse(lunaticContent.containsKey("collectionInstrumentId"));
         assertNotNull(collectionInstrumentEntity.getReleaseDate());
     }
 

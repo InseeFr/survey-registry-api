@@ -148,7 +148,15 @@ class CollectionInstrumentPublicationServiceTest {
         // Then
         assertNotNull(result);
         assertEquals(3, collectionInstrumentEntity.getVersion());
-        assertEquals(lunaticContent, collectionInstrumentEntity.getLunaticContent());
+        assertEquals(
+                Map.of(
+                        "questionnaire", "content",
+                        "collectionInstrumentId",
+                        collectionInstrumentEntity.getCollectionInstrumentId()
+                ),
+                collectionInstrumentEntity.getLunaticContent()
+        );
+        assertFalse(lunaticContent.containsKey("collectionInstrumentId"));
         assertNotNull(collectionInstrumentEntity.getReleaseDate());
 
         verify(lunaticContentValidator).validate(lunaticContent);
@@ -424,9 +432,13 @@ class CollectionInstrumentPublicationServiceTest {
 
         // Then
         assertEquals(
-                lunaticContent,
+                Map.of(
+                        "questionnaire", "content",
+                        "collectionInstrumentId", collectionInstrumentId
+                ),
                 collectionInstrumentEntity.getLunaticContent()
         );
+        assertFalse(lunaticContent.containsKey("collectionInstrumentId"));
         assertNotNull(collectionInstrumentEntity.getReleaseDate());
 
         verify(collectionInstrumentRepository).findById(collectionInstrumentId);
@@ -543,5 +555,25 @@ class CollectionInstrumentPublicationServiceTest {
                 null,
                 null
         );
+    }
+
+    @Test
+    void testApplyLunaticContent_NullDtoContent() {
+        // Given
+        UUID collectionInstrumentId = UUID.randomUUID();
+        CollectionInstrumentEntity collectionInstrumentEntity = new CollectionInstrumentEntity();
+        collectionInstrumentEntity.setCollectionInstrumentId(collectionInstrumentId);
+        collectionInstrumentEntity.setLunaticContent(null);
+        collectionInstrumentEntity.setReleaseDate(null);
+
+        // When
+        service.applyLunaticContent(collectionInstrumentEntity, null);
+
+        // Then
+        // entity should not be changed
+        assertNull(collectionInstrumentEntity.getLunaticContent());
+        assertNull(collectionInstrumentEntity.getReleaseDate());
+
+        verify(lunaticContentValidator, never()).validate(any());
     }
 }
